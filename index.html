@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>쌐페스 씨피 취향표</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(#e9f7ff,#fff 340px);font-family:Arial,'Apple SD Gothic Neo',sans-serif;color:#34495c}
+main{max-width:1150px;margin:auto;padding:22px 12px 45px}
+h1{text-align:center;color:#8bccfb;font-size:clamp(26px,5vw,47px);margin:16px 0 22px}
+button{font:inherit;cursor:pointer}
+.tools,.bottom{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:17px 0}
+button.action{background:white;border:1px solid #a9dcf9;border-radius:12px;padding:11px 16px;color:#248fc8;font-weight:bold}
+.action.main{background:#8bccfb;color:white}
+.frame{padding:8px;border:1px solid #b8dffc;background:white;border-radius:16px;overflow:auto;-webkit-overflow-scrolling:touch}
+table{border-spacing:0;border-collapse:collapse;table-layout:fixed;min-width:1090px;width:1090px}
+th,td{padding:0;border:1px solid #b8dffc;text-align:center}
+th{background:#8bccfb;color:white;font-weight:bold;width:99px;height:50px}
+th button{background:none;border:0;color:white;font-weight:bold;width:100%;height:100%;padding:6px 0}
+td button{width:100%;height:64px;border:0;color:#293d4b;background:white;white-space:nowrap;font-size:13px;font-weight:800;padding:0 2px}
+td button:hover{filter:brightness(.95)}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:11px;margin:24px 0}
+.legend span{font-size:13px;display:flex;align-items:center;gap:5px}
+.dot{width:20px;height:20px;border-radius:50%;border:1px solid #c2c6ca;display:inline-block}
+.stats{text-align:center;color:#6b899b;font-size:13px}
+.shade{position:fixed;inset:0;background:#18293c66;display:none;z-index:10}
+.modal{position:fixed;bottom:0;left:0;right:0;background:white;z-index:11;border-radius:25px 25px 0 0;padding:18px 20px max(25px,env(safe-area-inset-bottom));display:none;max-height:85vh;overflow:auto;box-shadow:0 -10px 35px #0002}
+.modal h2{margin:5px 0 13px}
+.pick{display:flex;align-items:center;gap:12px;text-align:left;width:100%;padding:11px;border-radius:12px;border:1px solid #d1e8f8;background:white;margin:7px 0;font-weight:bold}
+.pick .dot{width:27px;height:27px}
+.close{float:right;background:white;border:1px solid #bdddf3;border-radius:10px;padding:7px 13px}
+#importFile{display:none}
+.note{text-align:center;color:#8aa2b3;font-size:12px}
+.fit table{width:100%;min-width:0}
+.fit th{width:auto;height:42px;font-size:9px}
+.fit td button{height:45px;font-size:clamp(6px,1.8vw,10px);letter-spacing:-.5px;overflow:hidden}
+.fit .frame{overflow:visible}
+@media(max-width:500px){
+.tools .action{padding:10px;font-size:12px}
+h1{font-size:30px}
+.legend{gap:8px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>쌐페스 ♡ 씨피 취향표</h1>
+<div class="tools">
+<button class="action" id="size">전체 보기</button>
+<button class="action" id="undo">↶ 되돌리기</button>
+<button class="action" id="redo">↷ 다시</button>
+</div>
+<div class="frame"><table id="chart"></table></div>
+<div class="legend" id="legend"></div>
+<p class="stats" id="stats"></p>
+<div class="bottom">
+<button class="action main" id="png">↓ 이미지 저장 (PNG)</button>
+<button class="action" id="backup">백업 저장</button>
+<button class="action" id="restore">백업 불러오기</button>
+<button class="action" id="clear">전체 초기화</button>
+</div>
+<input type="file" id="importFile" accept="application/json,.json">
+</main>
+<div class="shade" id="shade"></div>
+<div class="modal" id="modal">
+<button class="close" id="close">✕</button>
+<h2 id="pickTitle"></h2>
+<div id="choices"></div>
+<button class="pick" id="erase">선택 지우기</button>
+</div>
+<script>
+const names=['민재','준민','수민','진식','현우','정훈','세은','유준','헌터','예찬'];
+const cp=[
+['민재x민재','믠눚','믠슘','째함','믠온','맺쩡','믠센','째늊','믠헡','맺찬'],
+['눚째','준민x준민','눚슘','눚식','눚온','눚쩡','눚센','쭘늊','눚헡','눚찬'],
+['슘째','슘눚','수민x수민','슘함','슘온','슘쩡','슘센','슘늊','슘헡','슘찬'],
+['눈맏','식쭘','식슘','진식x진식','식혅','함쩡','함센','함늊','식헡','눈챤'],
+['온믠','현눚','온슘','온식','현우x현우','온쪙','온섄','우늊','온헡','온옟'],
+['쩡믠','쩡눚','쩡슘','쪙식','쪙혅','정훈x정훈','쩡센','쩡윶','쩡헡','쩡챤'],
+['센믠','센쭘','센슘','센함','센온','센쩡','세은x세은','섄윶','센헡','섄찬'],
+['늊믠','윶쭌','윶슘','늊식','윶온','윶쩡','윶센','유준x유준','윶헡','늊찬'],
+['헡믠','헡눚','헡슘','헡식','헡온','헡쩡','냥셍','터윶','헌터x헌터','헡찬'],
+['옟믠','옟눚','찬슘','옟식','차녅','옟쪙','찬섄','찬윶','찬헡','예찬x예찬']
+];
+const labels=['OTP','좋아함','호감','NPS(조합)','무관심','스루가능','지뢰'];
+const colors=['#ff6275','#f5aad0','#ffe4a1','#b7dfa8','#ffffff','#a1a5aa','#22252b'];
+const fg=['#fff','#293d4b','#293d4b','#293d4b','#293d4b','#fff','#fff'];
+const key='xikers-rps-10x10-v1';
+let values=Array(100).fill(null),past=[],future=[],target=[];
+const $=id=>document.getElementById(id);
+try{
+const v=JSON.parse(localStorage.getItem(key));
+if(v&&v.cells&&v.cells.length===100)values=v.cells
+}catch(e){}
+function make(){
+let html='<thead><tr><th>왼↓ / 른→</th>'+names.map((n,i)=>`<th><button onclick="chooseCol(${i})">${n}</button></th>`).join('')+'</tr></thead><tbody>';
+for(let r=0;r<10;r++){
+html+=`<tr><th><button onclick="chooseRow(${r})">${names[r]}</button></th>`;
+for(let c=0;c<10;c++)html+=`<td><button id="c${r*10+c}" onclick="chooseCell(${r},${c})">${cp[r][c]}</button></td>`;
+html+='</tr>'
+}
+$('chart').innerHTML=html+'</tbody>';
+$('legend').innerHTML=labels.map((l,i)=>`<span><i class="dot" style="background:${colors[i]}"></i>${l}</span>`).join('');
+paint()
+}
+function paint(){
+let count=0;
+values.forEach((v,i)=>{
+const b=$('c'+i);
+b.style.background=v===null?'#fff':colors[v];
+b.style.color=v===null?'#293d4b':fg[v];
+if(v!==null)count++
+});
+$('stats').textContent=`색칠 ${count} / 100칸 · OTP ${values.filter(v=>v===0).length}칸 · 좋아함 ${values.filter(v=>v===1).length}칸`;
+try{localStorage.setItem(key,JSON.stringify({cells:values}))}catch(e){}
+}
+function chooseCell(r,c){show([r*10+c],cp[r][c])}
+function chooseRow(r){show(Array.from({length:10},(_,c)=>r*10+c),names[r]+' 왼 전체')}
+function chooseCol(c){show(Array.from({length:10},(_,r)=>r*10+c),names[c]+' 른 전체')}
+function show(index,title){
+target=index;
+$('pickTitle').textContent=title;
+$('choices').innerHTML='';
+labels.forEach((label,i)=>{
+let b=document.createElement('button');
+b.className='pick';
+b.innerHTML=`<i class="dot" style="background:${colors[i]}"></i>${label}`;
+b.onclick=()=>{apply(i);hide()};
+$('choices').append(b)
+});
+$('shade').style.display=$('modal').style.display='block'
+}
+function hide(){$('shade').style.display=$('modal').style.display='none'}
+function apply(v){
+past.push(values.slice());
+future=[];
+target.forEach(i=>values[i]=v);
+paint()
+}
+$('shade').onclick=$('close').onclick=hide;
+$('erase').onclick=()=>{apply(null);hide()};
+$('undo').onclick=()=>{
+if(!past.length)return;
+future.push(values.slice());
+values=past.pop();
+paint()
+};
+$('redo').onclick=()=>{
+if(!future.length)return;
+past.push(values.slice());
+values=future.pop();
+paint()
+};
+$('clear').onclick=()=>{
+if(confirm('취향표를 전부 지울까요?')){
+past.push(values.slice());
+future=[];
+values=Array(100).fill(null);
+paint()
+}
+};
+$('size').onclick=()=>{
+let on=document.body.classList.toggle('fit');
+$('size').textContent=on?'크게 보기':'전체 보기'
+};
+function download(url,name){
+const a=document.createElement('a');
+a.href=url;
+a.download=name;
+document.body.append(a);
+a.click();
+a.remove()
+}
+$('backup').onclick=()=>{
+const b=new Blob([JSON.stringify({cells:values})],{type:'application/json'});
+const u=URL.createObjectURL(b);
+download(u,'쌐페스_취향표_백업.json');
+setTimeout(()=>URL.revokeObjectURL(u),2000)
+};
+$('restore').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{
+const f=e.target.files[0];
+if(!f)return;
+try{
+const d=JSON.parse(await f.text());
+if(!Array.isArray(d.cells)||d.cells.length!==100)throw Error();
+if(confirm('저장된 취향표로 바꿀까요?')){
+past.push(values.slice());
+future=[];
+values=d.cells;
+paint()
+}
+}catch(err){alert('올바른 백업 파일이 아니에요.')}
+e.target.value=''
+};
+$('png').onclick=()=>{
+const w=1540,h=1730,s=132,left=90,top=165,head=92;
+const canvas=document.createElement('canvas');
+canvas.width=w;
+canvas.height=h;
+let x=canvas.getContext('2d');
+x.fillStyle='#fff';
+x.fillRect(0,0,w,h);
+x.fillStyle='#e9f7ff';
+x.fillRect(0,0,w,140);
+x.font='bold 58px sans-serif';
+x.textAlign='center';
+x.fillStyle='#8bccfb';
+x.fillText('쌐페스 ♡ 씨피 취향표',w/2,90);
+for(let r=0;r<=10;r++)for(let c=0;c<=10;c++){
+const px=left+(c?head+(c-1)*s:0),py=top+(r?head+(r-1)*s:0),cw=c?s:head,ch=r?s:head;
+const v=(r&&c)?values[(r-1)*10+c-1]:null;
+x.fillStyle=r===0||c===0?'#8bccfb':v===null?'#fff':colors[v];
+x.fillRect(px,py,cw,ch);
+x.strokeStyle='#b8dffc';
+x.strokeRect(px,py,cw,ch);
+let txt=r===0&&c===0?'왼↓ 른→':r===0?names[c-1]:c===0?names[r-1]:cp[r-1][c-1];
+x.fillStyle=r===0||c===0?'#fff':v===null?'#293d4b':fg[v];
+let font=r===0||c===0?19:r===c?17:25;
+x.font='bold '+font+'px sans-serif';
+while(x.measureText(txt).width>cw-7&&font>11){
+font--;
+x.font='bold '+font+'px sans-serif'
+}
+x.textAlign='center';
+x.textBaseline='middle';
+x.fillText(txt,px+cw/2,py+ch/2)
+}
+let y=1650,xx=145;
+labels.forEach((label,i)=>{
+x.fillStyle=colors[i];
+x.beginPath();
+x.arc(xx,y,11,0,Math.PI*2);
+x.fill();
+x.strokeStyle='#a9b2be';
+x.stroke();
+x.fillStyle='#536575';
+x.font='bold 18px sans-serif';
+x.textAlign='left';
+x.fillText(label,xx+19,y);
+xx+=i===3?190:145
+});
+download(canvas.toDataURL('image/png'),'쌐페스_씨피취향표.png')
+};
+make();
+</script>
+</body>
+</html>
